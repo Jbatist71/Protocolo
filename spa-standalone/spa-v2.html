@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPA - Sistema de Producao Agroecologica</title>
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f5f5f5; color: #333; }
+        
+        .app { display: flex; flex-direction: column; height: 100vh; }
+        .header { background: linear-gradient(135deg, #1e7e34 0%, #15a34a 100%); color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-right { display: flex; gap: 15px; align-items: center; }
+        .logo { font-size: 32px; }
+        .header-title h1 { font-size: 24px; margin: 0; }
+        .header-title p { font-size: 12px; opacity: 0.9; margin: 5px 0 0 0; }
+        
+        .main { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 250px; background: white; border-right: 1px solid #ddd; overflow-y: auto; }
+        .content { flex: 1; overflow-y: auto; padding: 30px; }
+        
+        .nav-item { padding: 15px 20px; cursor: pointer; border-left: 3px solid transparent; transition: all 0.3s; display: flex; align-items: center; gap: 10px; }
+        .nav-item:hover { background: #f0fdf4; border-left-color: #15a34a; }
+        .nav-item.active { background: #f0fdf4; border-left-color: #15a34a; color: #1e7e34; font-weight: 600; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 12px; padding: 30px; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .modal-title { color: #1e7e34; margin-top: 0; margin-bottom: 20px; font-size: 20px; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #333; font-weight: 500; font-size: 14px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-family: inherit; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #15a34a; box-shadow: 0 0 0 3px rgba(21, 163, 74, 0.1); }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        
+        .btn { padding: 12px 20px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; }
+        .btn-primary { background: linear-gradient(135deg, #1e7e34 0%, #15a34a 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(30, 126, 52, 0.3); }
+        .btn-secondary { background: #f0f0f0; color: #333; border: 1px solid #ddd; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .btn-small { padding: 8px 15px; font-size: 12px; }
+        
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .card-title { color: #1e7e34; font-size: 18px; font-weight: 600; margin-bottom: 15px; }
+        .card-stat { background: #f0fdf4; padding: 20px; border-radius: 8px; border-left: 4px solid #15a34a; }
+        .card-stat-value { color: #1e7e34; font-size: 28px; font-weight: 600; margin: 0; }
+        .card-stat-label { color: #999; font-size: 12px; margin: 5px 0 0 0; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f0fdf4; border-bottom: 2px solid #ddd; padding: 12px; text-align: left; color: #1e7e34; font-weight: 600; }
+        td { padding: 12px; border-bottom: 1px solid #ddd; }
+        tr:hover { background: #f9f9f9; }
+        
+        .info-box { background: #f0fdf4; border-left: 4px solid #15a34a; padding: 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; }
+        .error-box { background: #fee; border-left: 4px solid #dc2626; padding: 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; color: #991b1b; }
+        .success-box { background: #efe; border-left: 4px solid #15a34a; padding: 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; color: #166534; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .status-online { color: #15a34a; }
+        .status-offline { color: #dc2626; }
+        
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #f3f3f3; border-top: 3px solid #15a34a; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        @media (max-width: 768px) {
+            .main { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid #ddd; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <div class="header-left">
+                <div class="logo">🌱</div>
+                <div class="header-title">
+                    <h1>SPA</h1>
+                    <p>Sistema de Producao Agroecologica</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div>
+                    <p id="userEmail" style="margin: 0; font-size: 14px;"></p>
+                    <p id="userRole" style="margin: 5px 0 0 0; font-size: 12px; opacity: 0.9;"></p>
+                </div>
+                <button class="btn btn-secondary btn-small" onclick="logout()">Sair</button>
+            </div>
+        </div>
+
+        <div class="main">
+            <div class="sidebar">
+                <div class="nav-item active" onclick="switchTab('dashboard')">📊 Dashboard</div>
+                <div class="nav-item" onclick="switchTab('properties')">🏠 Propriedades</div>
+                <div class="nav-item" onclick="switchTab('forms')">📋 Formularios</div>
+                <div class="nav-item" onclick="switchTab('settings')">⚙️ Configuracoes</div>
+            </div>
+
+            <div class="content">
+                <!-- Dashboard Tab -->
+                <div id="dashboardTab" class="tab-content active">
+                    <h2 style="color: #1e7e34; margin-bottom: 20px;">Dashboard</h2>
+                    <div id="syncMessage"></div>
+                    <div class="grid-3">
+                        <div class="card-stat">
+                            <p class="card-stat-label">Propriedades</p>
+                            <p class="card-stat-value" id="statProperties">0</p>
+                        </div>
+                        <div class="card-stat">
+                            <p class="card-stat-label">Formularios</p>
+                            <p class="card-stat-value" id="statForms">0</p>
+                        </div>
+                        <div class="card-stat">
+                            <p class="card-stat-label">Sincronizacao</p>
+                            <p class="card-stat-value" id="statSync">0</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Status da Sincronizacao</div>
+                        <p>Status: <span id="syncStatus" class="status-online">Online</span></p>
+                        <p>Itens na Fila: <span id="queueCount">0</span></p>
+                        <p>Planilha ID: <span id="sheetId" style="font-family: monospace; background: #f0f0f0; padding: 2px 6px; border-radius: 3px;">-</span></p>
+                    </div>
+                </div>
+
+                <!-- Properties Tab -->
+                <div id="propertiesTab" class="tab-content">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h2 style="color: #1e7e34; margin: 0;">Propriedades</h2>
+                        <button class="btn btn-primary" onclick="openPropertyForm()">+ Nova Propriedade</button>
+                    </div>
+                    <div id="propertiesContent">
+                        <p style="text-align: center; color: #999; padding: 40px;">Nenhuma propriedade cadastrada</p>
+                    </div>
+                </div>
+
+                <!-- Forms Tab -->
+                <div id="formsTab" class="tab-content">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h2 style="color: #1e7e34; margin: 0;">Formularios PMTA</h2>
+                        <button class="btn btn-primary" onclick="openFormDialog()">+ Novo Formulario</button>
+                    </div>
+                    <div id="formsContent">
+                        <p style="text-align: center; color: #999; padding: 40px;">Nenhum formulario preenchido</p>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="settingsTab" class="tab-content">
+                    <h2 style="color: #1e7e34; margin-bottom: 20px;">Configuracoes</h2>
+                    <div class="card">
+                        <div class="card-title">Informacoes da Conta</div>
+                        <p><strong>Email:</strong> <span id="settingsEmail"></span></p>
+                        <p><strong>Modo de Acesso:</strong> <span id="settingsMode"></span></p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Google Sheets</div>
+                        <p><strong>Planilha ID:</strong> <span id="settingsSheetId" style="font-family: monospace; background: #f0f0f0; padding: 2px 6px; border-radius: 3px;">-</span></p>
+                        <button class="btn btn-primary" onclick="createSpreadsheet()" style="margin-top: 10px;">Criar Nova Planilha</button>
+                        <button class="btn btn-secondary" onclick="openSpreadsheet()" style="margin-top: 10px;">Abrir Planilha no Google Sheets</button>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Sincronizacao</div>
+                        <p>Status: <span id="settingsSyncStatus" class="status-online">Online</span></p>
+                        <button class="btn btn-primary" onclick="syncNow()" style="margin-top: 10px;">Sincronizar Agora</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Property Modal -->
+    <div id="propertyModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title">Cadastrar Nova Propriedade</h2>
+            <div class="form-group">
+                <label>Nome da Propriedade *</label>
+                <input type="text" id="propName" placeholder="Ex: Sitio Esperanca">
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>CPF da Pessoa de Referencia *</label>
+                    <input type="text" id="propCPF" placeholder="000.000.000-00" maxlength="14">
+                </div>
+                <div class="form-group">
+                    <label>Nome da Pessoa de Referencia *</label>
+                    <input type="text" id="propPerson" placeholder="Ex: Maria da Silva">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Telefone</label>
+                    <input type="tel" id="propPhone" placeholder="(00) 00000-0000">
+                </div>
+                <div class="form-group">
+                    <label>Email (opcional)</label>
+                    <input type="email" id="propEmail" placeholder="email@example.com">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Municipio/UF *</label>
+                <input type="text" id="propMunicipality" placeholder="Ex: Garanhuns/PE">
+            </div>
+            <div style="background: #f0fdf4; padding: 15px; border-radius: 6px; margin-bottom: 15px;">
+                <h4 style="color: #1e7e34; margin-top: 0; margin-bottom: 10px;">Georeferenciamento</h4>
+                <button class="btn btn-primary" onclick="getGeolocation()" style="width: 100%; margin-bottom: 10px;">Gerar Localizacao Automatica</button>
+                <p style="font-size: 12px; color: #666; margin: 10px 0;">Ou insira manualmente:</p>
+                <div class="grid-2">
+                    <input type="number" id="propLat" placeholder="Latitude" step="0.0001">
+                    <input type="number" id="propLong" placeholder="Longitude" step="0.0001">
+                </div>
+                <p id="geoStatus" style="font-size: 12px; color: #666; margin-top: 10px;"></p>
+            </div>
+            <div class="grid-2">
+                <button class="btn btn-primary" onclick="saveProperty()">Salvar Propriedade</button>
+                <button class="btn btn-secondary" onclick="closePropertyModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // GOOGLE SHEETS CONFIG
+        const GOOGLE_CLIENT_ID = 'YOUR_CLIENT_ID.apps.googleusercontent.com';
+        const GOOGLE_API_KEY = 'YOUR_API_KEY';
+        const SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file';
+
+        // STATE
+        const appState = {
+            user: { email: 'usuario@example.com', role: 'personal' },
+            properties: [],
+            forms: [],
+            isOnline: navigator.onLine,
+            syncQueue: [],
+            spreadsheetId: null,
+            googleAuth: null
+        };
+
+        // UTILITIES
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                const r = Math.random() * 16 | 0;
+                return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+            });
+        }
+
+        function validateCPF(cpf) {
+            cpf = cpf.replace(/[^\d]/g, '');
+            if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+            let sum = 0;
+            for (let i = 1; i <= 9; i++) sum += parseInt(cpf[i-1]) * (11-i);
+            let remainder = (sum * 10) % 11;
+            if (remainder === 10 || remainder === 11) remainder = 0;
+            if (remainder !== parseInt(cpf[9])) return false;
+            sum = 0;
+            for (let i = 1; i <= 10; i++) sum += parseInt(cpf[i-1]) * (12-i);
+            remainder = (sum * 10) % 11;
+            if (remainder === 10 || remainder === 11) remainder = 0;
+            return remainder === parseInt(cpf[10]);
+        }
+
+        function validateEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        function showMessage(type, message) {
+            const msgEl = document.getElementById('syncMessage');
+            msgEl.innerHTML = '<div class="' + type + '-box">' + message + '</div>';
+            setTimeout(() => { msgEl.innerHTML = ''; }, 5000);
+        }
+
+        // GOOGLE SHEETS FUNCTIONS
+        async function initGoogleAuth() {
+            return new Promise((resolve) => {
+                gapi.load('client:auth2', async () => {
+                    try {
+                        await gapi.client.init({
+                            apiKey: GOOGLE_API_KEY,
+                            clientId: GOOGLE_CLIENT_ID,
+                            scope: SCOPES,
+                            discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/sheets/v4/rest', 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest']
+                        });
+                        appState.googleAuth = gapi.auth2.getAuthInstance();
+                        resolve();
+                    } catch (error) {
+                        console.error('Erro ao inicializar Google Auth:', error);
+                        resolve();
+                    }
+                });
+            });
+        }
+
+        async function createSpreadsheet() {
+            if (!appState.googleAuth || !appState.googleAuth.isSignedIn.get()) {
+                alert('Faca login com sua conta Google primeiro');
+                return;
+            }
+
+            try {
+                const response = await gapi.client.sheets.spreadsheets.create({
+                    properties: {
+                        title: 'SPA - Sistema de Producao Agroecologica'
+                    },
+                    sheets: [
+                        { properties: { title: 'Propriedades' } },
+                        { properties: { title: 'Formularios' } },
+                        { properties: { title: 'Tecnicos' } },
+                        { properties: { title: 'Links' } },
+                        { properties: { title: 'Estatisticas' } }
+                    ]
+                });
+
+                appState.spreadsheetId = response.result.spreadsheetId;
+                localStorage.setItem('spaState', JSON.stringify(appState));
+                
+                // Criar headers
+                await createHeaders(appState.spreadsheetId);
+                
+                showMessage('success', 'Planilha criada com sucesso!');
+                loadSettings();
+                loadDashboard();
+            } catch (error) {
+                console.error('Erro ao criar planilha:', error);
+                showMessage('error', 'Erro ao criar planilha: ' + error.message);
+            }
+        }
+
+        async function createHeaders(spreadsheetId) {
+            const requests = [
+                {
+                    updateRange: {
+                        range: 'Propriedades!A1:H1',
+                        values: [['ID', 'Nome', 'CPF', 'Pessoa Ref.', 'Telefone', 'Email', 'Municipio', 'Coordenadas']]
+                    }
+                },
+                {
+                    updateRange: {
+                        range: 'Formularios!A1:E1',
+                        values: [['ID', 'ID Propriedade', 'Data', 'Pontuacao', 'Fase']]
+                    }
+                },
+                {
+                    updateRange: {
+                        range: 'Tecnicos!A1:D1',
+                        values: [['ID', 'CPF', 'Nome', 'Email']]
+                    }
+                },
+                {
+                    updateRange: {
+                        range: 'Links!A1:C1',
+                        values: [['ID', 'Hash', 'Data Criacao']]
+                    }
+                },
+                {
+                    updateRange: {
+                        range: 'Estatisticas!A1:D1',
+                        values: [['ID Propriedade', 'Ultima Pontuacao', 'Fase Atual', 'Data']]
+                    }
+                }
+            ];
+
+            try {
+                await gapi.client.sheets.spreadsheets.batchUpdate({
+                    spreadsheetId: spreadsheetId,
+                    requests: requests
+                });
+            } catch (error) {
+                console.error('Erro ao criar headers:', error);
+            }
+        }
+
+        function openSpreadsheet() {
+            if (!appState.spreadsheetId) {
+                alert('Nenhuma planilha criada ainda');
+                return;
+            }
+            window.open('https://docs.google.com/spreadsheets/d/' + appState.spreadsheetId, '_blank');
+        }
+
+        async function syncToSheets() {
+            if (!appState.spreadsheetId || !appState.googleAuth || !appState.googleAuth.isSignedIn.get()) {
+                return;
+            }
+
+            try {
+                // Sincronizar propriedades
+                if (appState.properties.length > 0) {
+                    const propValues = appState.properties.map(p => [
+                        p.id, p.name, p.cpf, p.person, p.phone, p.email, p.municipality,
+                        p.latitude && p.longitude ? p.latitude + ',' + p.longitude : ''
+                    ]);
+
+                    await gapi.client.sheets.spreadsheets.values.update({
+                        spreadsheetId: appState.spreadsheetId,
+                        range: 'Propriedades!A2',
+                        valueInputOption: 'RAW',
+                        resource: { values: propValues }
+                    });
+                }
+
+                showMessage('success', 'Dados sincronizados com Google Sheets!');
+                appState.syncQueue = [];
+                localStorage.setItem('spaState', JSON.stringify(appState));
+            } catch (error) {
+                console.error('Erro ao sincronizar:', error);
+                showMessage('error', 'Erro ao sincronizar: ' + error.message);
+            }
+        }
+
+        // NAVIGATION
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabName === 'dashboard') loadDashboard();
+            else if (tabName === 'properties') loadProperties();
+            else if (tabName === 'forms') loadForms();
+            else if (tabName === 'settings') loadSettings();
+        }
+
+        // DASHBOARD
+        function loadDashboard() {
+            document.getElementById('statProperties').textContent = appState.properties.length;
+            document.getElementById('statForms').textContent = appState.forms.length;
+            document.getElementById('statSync').textContent = appState.syncQueue.length;
+            document.getElementById('syncStatus').textContent = appState.isOnline ? 'Online' : 'Offline';
+            document.getElementById('syncStatus').className = appState.isOnline ? 'status-online' : 'status-offline';
+            document.getElementById('queueCount').textContent = appState.syncQueue.length;
+            document.getElementById('sheetId').textContent = appState.spreadsheetId ? appState.spreadsheetId.substring(0, 20) + '...' : '-';
+        }
+
+        // PROPERTIES
+        function openPropertyForm() {
+            document.getElementById('propertyModal').classList.add('active');
+            document.getElementById('propName').value = '';
+            document.getElementById('propCPF').value = '';
+            document.getElementById('propPerson').value = '';
+            document.getElementById('propPhone').value = '';
+            document.getElementById('propEmail').value = '';
+            document.getElementById('propMunicipality').value = '';
+            document.getElementById('propLat').value = '';
+            document.getElementById('propLong').value = '';
+            document.getElementById('geoStatus').textContent = '';
+        }
+
+        function closePropertyModal() {
+            document.getElementById('propertyModal').classList.remove('active');
+        }
+
+        function getGeolocation() {
+            const geoStatus = document.getElementById('geoStatus');
+            geoStatus.textContent = 'Obtendo localizacao...';
+            if (!navigator.geolocation) {
+                geoStatus.textContent = 'Geolocalizacao nao suportada';
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+                    document.getElementById('propLat').value = lat;
+                    document.getElementById('propLong').value = lng;
+                    geoStatus.textContent = 'Localizacao obtida: ' + lat + ', ' + lng;
+                },
+                (err) => { geoStatus.textContent = 'Erro: ' + err.message; }
+            );
+        }
+
+        function saveProperty() {
+            const name = document.getElementById('propName').value.trim();
+            const cpf = document.getElementById('propCPF').value.trim();
+            const person = document.getElementById('propPerson').value.trim();
+            const phone = document.getElementById('propPhone').value.trim();
+            const email = document.getElementById('propEmail').value.trim();
+            const municipality = document.getElementById('propMunicipality').value.trim();
+            const lat = document.getElementById('propLat').value;
+            const lng = document.getElementById('propLong').value;
+
+            if (!name || !cpf || !person || !municipality) {
+                alert('Preencha todos os campos obrigatorios');
+                return;
+            }
+            if (!validateCPF(cpf)) {
+                alert('CPF invalido');
+                return;
+            }
+            if (email && !validateEmail(email)) {
+                alert('Email invalido');
+                return;
+            }
+
+            const property = {
+                id: generateUUID(),
+                name, cpf, person, phone, email, municipality,
+                latitude: lat ? parseFloat(lat) : null,
+                longitude: lng ? parseFloat(lng) : null,
+                createdAt: new Date().toISOString(),
+                status: 'active'
+            };
+
+            appState.properties.push(property);
+            appState.syncQueue.push({ type: 'property_create', data: property, timestamp: new Date().toISOString() });
+            localStorage.setItem('spaState', JSON.stringify(appState));
+            showMessage('success', 'Propriedade cadastrada com sucesso!');
+            closePropertyModal();
+            loadProperties();
+            if (appState.isOnline) syncNow();
+        }
+
+        function loadProperties() {
+            const content = document.getElementById('propertiesContent');
+            if (appState.properties.length === 0) {
+                content.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Nenhuma propriedade cadastrada</p>';
+                return;
+            }
+            let html = '<table><thead><tr><th>ID</th><th>Nome</th><th>Pessoa Ref.</th><th>Municipio</th><th>Telefone</th></tr></thead><tbody>';
+            appState.properties.forEach(p => {
+                html += '<tr><td>' + p.id.substring(0, 8) + '</td><td>' + p.name + '</td><td>' + p.person + '</td><td>' + p.municipality + '</td><td>' + (p.phone || '-') + '</td></tr>';
+            });
+            html += '</tbody></table>';
+            content.innerHTML = html;
+        }
+
+        // FORMS
+        function openFormDialog() {
+            alert('Novo formulario PMTA (em desenvolvimento)');
+        }
+
+        function loadForms() {
+            const content = document.getElementById('formsContent');
+            if (appState.forms.length === 0) {
+                content.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Nenhum formulario preenchido</p>';
+                return;
+            }
+            let html = '<table><thead><tr><th>Data</th><th>Propriedade</th><th>Pontuacao</th></tr></thead><tbody>';
+            appState.forms.forEach(f => {
+                html += '<tr><td>' + new Date(f.date).toLocaleDateString('pt-BR') + '</td><td>' + f.propertyName + '</td><td>' + f.score + '/85</td></tr>';
+            });
+            html += '</tbody></table>';
+            content.innerHTML = html;
+        }
+
+        // SETTINGS
+        function loadSettings() {
+            document.getElementById('settingsEmail').textContent = appState.user.email;
+            document.getElementById('settingsMode').textContent = appState.user.role === 'personal' ? 'Conta Pessoal' : 'Tecnico Vinculado';
+            document.getElementById('settingsSyncStatus').textContent = appState.isOnline ? 'Online' : 'Offline';
+            document.getElementById('settingsSyncStatus').className = appState.isOnline ? 'status-online' : 'status-offline';
+            document.getElementById('settingsSheetId').textContent = appState.spreadsheetId ? appState.spreadsheetId.substring(0, 20) + '...' : '-';
+        }
+
+        function syncNow() {
+            if (appState.isOnline) {
+                syncToSheets();
+            } else {
+                showMessage('error', 'Sem conexao com a internet. Dados serao sincronizados quando conectar.');
+            }
+        }
+
+        function logout() {
+            if (confirm('Tem certeza que deseja sair?')) {
+                localStorage.removeItem('spaState');
+                location.reload();
+            }
+        }
+
+        // INITIALIZATION
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initGoogleAuth();
+            
+            const saved = localStorage.getItem('spaState');
+            if (saved) Object.assign(appState, JSON.parse(saved));
+            
+            document.getElementById('userEmail').textContent = appState.user.email;
+            document.getElementById('userRole').textContent = appState.user.role === 'personal' ? 'Conta Pessoal' : 'Tecnico Vinculado';
+            loadDashboard();
+        });
+
+        window.addEventListener('online', () => {
+            appState.isOnline = true;
+            loadDashboard();
+            syncNow();
+        });
+
+        window.addEventListener('offline', () => {
+            appState.isOnline = false;
+            loadDashboard();
+        });
+
+        setInterval(() => {
+            localStorage.setItem('spaState', JSON.stringify(appState));
+        }, 5000);
+    </script>
+</body>
+</html>

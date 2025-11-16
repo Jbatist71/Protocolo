@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPA - Sistema de Producao Agroecologica</title>
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f5f5f5; color: #333; }
+        
+        .app { display: flex; flex-direction: column; height: 100vh; }
+        .header { background: linear-gradient(135deg, #1e7e34 0%, #15a34a 100%); color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-right { display: flex; gap: 15px; align-items: center; }
+        .logo { font-size: 32px; }
+        .header-title h1 { font-size: 24px; margin: 0; }
+        .header-title p { font-size: 12px; opacity: 0.9; margin: 5px 0 0 0; }
+        
+        .main { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 250px; background: white; border-right: 1px solid #ddd; overflow-y: auto; }
+        .content { flex: 1; overflow-y: auto; padding: 30px; }
+        
+        .nav-item { padding: 15px 20px; cursor: pointer; border-left: 3px solid transparent; transition: all 0.3s; display: flex; align-items: center; gap: 10px; }
+        .nav-item:hover { background: #f0fdf4; border-left-color: #15a34a; }
+        .nav-item.active { background: #f0fdf4; border-left-color: #15a34a; color: #1e7e34; font-weight: 600; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 12px; padding: 30px; max-width: 900px; width: 95%; max-height: 95vh; overflow-y: auto; }
+        .modal-title { color: #1e7e34; margin-top: 0; margin-bottom: 20px; font-size: 20px; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #333; font-weight: 500; font-size: 14px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-family: inherit; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #15a34a; box-shadow: 0 0 0 3px rgba(21, 163, 74, 0.1); }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        
+        .btn { padding: 12px 20px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; }
+        .btn-primary { background: linear-gradient(135deg, #1e7e34 0%, #15a34a 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(30, 126, 52, 0.3); }
+        .btn-secondary { background: #f0f0f0; color: #333; border: 1px solid #ddd; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .btn-small { padding: 8px 15px; font-size: 12px; }
+        
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .card-title { color: #1e7e34; font-size: 18px; font-weight: 600; margin-bottom: 15px; }
+        .card-stat { background: #f0fdf4; padding: 20px; border-radius: 8px; border-left: 4px solid #15a34a; }
+        .card-stat-value { color: #1e7e34; font-size: 28px; font-weight: 600; margin: 0; }
+        .card-stat-label { color: #999; font-size: 12px; margin: 5px 0 0 0; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f0fdf4; border-bottom: 2px solid #ddd; padding: 12px; text-align: left; color: #1e7e34; font-weight: 600; }
+        td { padding: 12px; border-bottom: 1px solid #ddd; }
+        tr:hover { background: #f9f9f9; }
+        
+        .dimension-section { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; border-left: 4px solid #15a34a; }
+        .dimension-title { color: #1e7e34; font-size: 16px; font-weight: 600; margin-bottom: 15px; }
+        
+        .indicator-row { background: #f9f9f9; padding: 15px; border-radius: 6px; margin-bottom: 10px; border-left: 3px solid #ddd; }
+        .indicator-label { font-weight: 500; margin-bottom: 8px; }
+        .indicator-score { display: flex; gap: 10px; align-items: center; }
+        .score-btn { width: 40px; height: 40px; border: 2px solid #ddd; border-radius: 6px; background: white; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .score-btn:hover { border-color: #15a34a; }
+        .score-btn.active { background: #15a34a; color: white; border-color: #15a34a; }
+        
+        .info-box { background: #f0fdf4; border-left: 4px solid #15a34a; padding: 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; }
+        .error-box { background: #fee; border-left: 4px solid #dc2626; padding: 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; color: #991b1b; }
+        .success-box { background: #efe; border-left: 4px solid #15a34a; padding: 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; color: #166534; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .status-online { color: #15a34a; }
+        .status-offline { color: #dc2626; }
+        
+        .phase-badge { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 12px; }
+        .phase-0 { background: #fee; color: #991b1b; }
+        .phase-1 { background: #fef3c7; color: #92400e; }
+        .phase-2 { background: #dbeafe; color: #0c4a6e; }
+        .phase-3 { background: #d1fae5; color: #065f46; }
+        .phase-4 { background: #c6f6d5; color: #22543d; }
+        .phase-5 { background: #86efac; color: #166534; }
+        
+        @media (max-width: 768px) {
+            .main { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid #ddd; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <div class="header-left">
+                <div class="logo">🌱</div>
+                <div class="header-title">
+                    <h1>SPA</h1>
+                    <p>Sistema de Producao Agroecologica</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div>
+                    <p id="userEmail" style="margin: 0; font-size: 14px;"></p>
+                    <p id="userRole" style="margin: 5px 0 0 0; font-size: 12px; opacity: 0.9;"></p>
+                </div>
+                <button class="btn btn-secondary btn-small" onclick="logout()">Sair</button>
+            </div>
+        </div>
+
+        <div class="main">
+            <div class="sidebar">
+                <div class="nav-item active" onclick="switchTab('dashboard')">📊 Dashboard</div>
+                <div class="nav-item" onclick="switchTab('properties')">🏠 Propriedades</div>
+                <div class="nav-item" onclick="switchTab('forms')">📋 Formularios</div>
+                <div class="nav-item" onclick="switchTab('settings')">⚙️ Configuracoes</div>
+            </div>
+
+            <div class="content">
+                <!-- Dashboard Tab -->
+                <div id="dashboardTab" class="tab-content active">
+                    <h2 style="color: #1e7e34; margin-bottom: 20px;">Dashboard</h2>
+                    <div id="syncMessage"></div>
+                    <div class="grid-3">
+                        <div class="card-stat">
+                            <p class="card-stat-label">Propriedades</p>
+                            <p class="card-stat-value" id="statProperties">0</p>
+                        </div>
+                        <div class="card-stat">
+                            <p class="card-stat-label">Formularios</p>
+                            <p class="card-stat-value" id="statForms">0</p>
+                        </div>
+                        <div class="card-stat">
+                            <p class="card-stat-label">Sincronizacao</p>
+                            <p class="card-stat-value" id="statSync">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Properties Tab -->
+                <div id="propertiesTab" class="tab-content">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h2 style="color: #1e7e34; margin: 0;">Propriedades</h2>
+                        <button class="btn btn-primary" onclick="openPropertyForm()">+ Nova Propriedade</button>
+                    </div>
+                    <div id="propertiesContent">
+                        <p style="text-align: center; color: #999; padding: 40px;">Nenhuma propriedade cadastrada</p>
+                    </div>
+                </div>
+
+                <!-- Forms Tab -->
+                <div id="formsTab" class="tab-content">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h2 style="color: #1e7e34; margin: 0;">Formularios PMTA</h2>
+                        <button class="btn btn-primary" onclick="openFormDialog()">+ Novo Formulario</button>
+                    </div>
+                    <div id="formsContent">
+                        <p style="text-align: center; color: #999; padding: 40px;">Nenhum formulario preenchido</p>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="settingsTab" class="tab-content">
+                    <h2 style="color: #1e7e34; margin-bottom: 20px;">Configuracoes</h2>
+                    <div class="card">
+                        <div class="card-title">Informacoes da Conta</div>
+                        <p><strong>Email:</strong> <span id="settingsEmail"></span></p>
+                        <p><strong>Modo de Acesso:</strong> <span id="settingsMode"></span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Property Modal -->
+    <div id="propertyModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title">Cadastrar Nova Propriedade</h2>
+            <div class="form-group">
+                <label>Nome da Propriedade *</label>
+                <input type="text" id="propName" placeholder="Ex: Sitio Esperanca">
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>CPF da Pessoa de Referencia *</label>
+                    <input type="text" id="propCPF" placeholder="000.000.000-00" maxlength="14">
+                </div>
+                <div class="form-group">
+                    <label>Nome da Pessoa de Referencia *</label>
+                    <input type="text" id="propPerson" placeholder="Ex: Maria da Silva">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Telefone</label>
+                    <input type="tel" id="propPhone" placeholder="(00) 00000-0000">
+                </div>
+                <div class="form-group">
+                    <label>Email (opcional)</label>
+                    <input type="email" id="propEmail" placeholder="email@example.com">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Municipio/UF *</label>
+                <input type="text" id="propMunicipality" placeholder="Ex: Garanhuns/PE">
+            </div>
+            <div style="background: #f0fdf4; padding: 15px; border-radius: 6px; margin-bottom: 15px;">
+                <h4 style="color: #1e7e34; margin-top: 0; margin-bottom: 10px;">Georeferenciamento</h4>
+                <button class="btn btn-primary" onclick="getGeolocation()" style="width: 100%; margin-bottom: 10px;">Gerar Localizacao Automatica</button>
+                <p style="font-size: 12px; color: #666; margin: 10px 0;">Ou insira manualmente:</p>
+                <div class="grid-2">
+                    <input type="number" id="propLat" placeholder="Latitude" step="0.0001">
+                    <input type="number" id="propLong" placeholder="Longitude" step="0.0001">
+                </div>
+                <p id="geoStatus" style="font-size: 12px; color: #666; margin-top: 10px;"></p>
+            </div>
+            <div class="grid-2">
+                <button class="btn btn-primary" onclick="saveProperty()">Salvar Propriedade</button>
+                <button class="btn btn-secondary" onclick="closePropertyModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PMTA Form Modal -->
+    <div id="pmtaModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title">Formulario PMTA - Avaliacao Agroecologica</h2>
+            <div id="pmtaMessage"></div>
+            
+            <div class="form-group">
+                <label>Selecione a Propriedade *</label>
+                <select id="pmtaProperty">
+                    <option value="">-- Selecione uma propriedade --</option>
+                </select>
+            </div>
+
+            <div id="pmtaForm" style="display: none;">
+                <div class="info-box">
+                    <strong>Instrucoes:</strong> Avalie cada indicador de 0 a 5, onde 0 = nao atende e 5 = atende plenamente.
+                </div>
+
+                <!-- Dimensao 1 -->
+                <div class="dimension-section">
+                    <div class="dimension-title">A. Manejo do Solo e da Fertilidade</div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">1. Cobertura do Solo</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(1, this)">0</button>
+                            <button class="score-btn" onclick="setScore(1, this)">1</button>
+                            <button class="score-btn" onclick="setScore(1, this)">2</button>
+                            <button class="score-btn" onclick="setScore(1, this)">3</button>
+                            <button class="score-btn" onclick="setScore(1, this)">4</button>
+                            <button class="score-btn" onclick="setScore(1, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">2. Praticas de Conservacao</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(2, this)">0</button>
+                            <button class="score-btn" onclick="setScore(2, this)">1</button>
+                            <button class="score-btn" onclick="setScore(2, this)">2</button>
+                            <button class="score-btn" onclick="setScore(2, this)">3</button>
+                            <button class="score-btn" onclick="setScore(2, this)">4</button>
+                            <button class="score-btn" onclick="setScore(2, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">3. Fertilidade do Solo</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(3, this)">0</button>
+                            <button class="score-btn" onclick="setScore(3, this)">1</button>
+                            <button class="score-btn" onclick="setScore(3, this)">2</button>
+                            <button class="score-btn" onclick="setScore(3, this)">3</button>
+                            <button class="score-btn" onclick="setScore(3, this)">4</button>
+                            <button class="score-btn" onclick="setScore(3, this)">5</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dimensao 2 -->
+                <div class="dimension-section">
+                    <div class="dimension-title">B. Agrobiodiversidade</div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">4. Diversidade de Cultivos</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(4, this)">0</button>
+                            <button class="score-btn" onclick="setScore(4, this)">1</button>
+                            <button class="score-btn" onclick="setScore(4, this)">2</button>
+                            <button class="score-btn" onclick="setScore(4, this)">3</button>
+                            <button class="score-btn" onclick="setScore(4, this)">4</button>
+                            <button class="score-btn" onclick="setScore(4, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">5. Diversidade de Animais</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(5, this)">0</button>
+                            <button class="score-btn" onclick="setScore(5, this)">1</button>
+                            <button class="score-btn" onclick="setScore(5, this)">2</button>
+                            <button class="score-btn" onclick="setScore(5, this)">3</button>
+                            <button class="score-btn" onclick="setScore(5, this)">4</button>
+                            <button class="score-btn" onclick="setScore(5, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">6. Vegetacao Natural</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(6, this)">0</button>
+                            <button class="score-btn" onclick="setScore(6, this)">1</button>
+                            <button class="score-btn" onclick="setScore(6, this)">2</button>
+                            <button class="score-btn" onclick="setScore(6, this)">3</button>
+                            <button class="score-btn" onclick="setScore(6, this)">4</button>
+                            <button class="score-btn" onclick="setScore(6, this)">5</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dimensao 3 -->
+                <div class="dimension-section">
+                    <div class="dimension-title">C. Manejo de Pragas e Doencas</div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">7. Controle Biologico</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(7, this)">0</button>
+                            <button class="score-btn" onclick="setScore(7, this)">1</button>
+                            <button class="score-btn" onclick="setScore(7, this)">2</button>
+                            <button class="score-btn" onclick="setScore(7, this)">3</button>
+                            <button class="score-btn" onclick="setScore(7, this)">4</button>
+                            <button class="score-btn" onclick="setScore(7, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">8. Praticas Preventivas</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(8, this)">0</button>
+                            <button class="score-btn" onclick="setScore(8, this)">1</button>
+                            <button class="score-btn" onclick="setScore(8, this)">2</button>
+                            <button class="score-btn" onclick="setScore(8, this)">3</button>
+                            <button class="score-btn" onclick="setScore(8, this)">4</button>
+                            <button class="score-btn" onclick="setScore(8, this)">5</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dimensao 4 -->
+                <div class="dimension-section">
+                    <div class="dimension-title">D. Recursos Hidricos e Energia</div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">9. Conservacao de Agua</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(9, this)">0</button>
+                            <button class="score-btn" onclick="setScore(9, this)">1</button>
+                            <button class="score-btn" onclick="setScore(9, this)">2</button>
+                            <button class="score-btn" onclick="setScore(9, this)">3</button>
+                            <button class="score-btn" onclick="setScore(9, this)">4</button>
+                            <button class="score-btn" onclick="setScore(9, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">10. Fontes de Energia</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(10, this)">0</button>
+                            <button class="score-btn" onclick="setScore(10, this)">1</button>
+                            <button class="score-btn" onclick="setScore(10, this)">2</button>
+                            <button class="score-btn" onclick="setScore(10, this)">3</button>
+                            <button class="score-btn" onclick="setScore(10, this)">4</button>
+                            <button class="score-btn" onclick="setScore(10, this)">5</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dimensao 5 -->
+                <div class="dimension-section">
+                    <div class="dimension-title">E. Autonomia e Dependencia Externa</div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">11. Producao de Insumos</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(11, this)">0</button>
+                            <button class="score-btn" onclick="setScore(11, this)">1</button>
+                            <button class="score-btn" onclick="setScore(11, this)">2</button>
+                            <button class="score-btn" onclick="setScore(11, this)">3</button>
+                            <button class="score-btn" onclick="setScore(11, this)">4</button>
+                            <button class="score-btn" onclick="setScore(11, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">12. Dependencia de Insumos Externos</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(12, this)">0</button>
+                            <button class="score-btn" onclick="setScore(12, this)">1</button>
+                            <button class="score-btn" onclick="setScore(12, this)">2</button>
+                            <button class="score-btn" onclick="setScore(12, this)">3</button>
+                            <button class="score-btn" onclick="setScore(12, this)">4</button>
+                            <button class="score-btn" onclick="setScore(12, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">13. Renda e Sustentabilidade</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(13, this)">0</button>
+                            <button class="score-btn" onclick="setScore(13, this)">1</button>
+                            <button class="score-btn" onclick="setScore(13, this)">2</button>
+                            <button class="score-btn" onclick="setScore(13, this)">3</button>
+                            <button class="score-btn" onclick="setScore(13, this)">4</button>
+                            <button class="score-btn" onclick="setScore(13, this)">5</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dimensao 6 -->
+                <div class="dimension-section">
+                    <div class="dimension-title">F. Social, Comercializacao e Gestao</div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">14. Organizacao Social</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(14, this)">0</button>
+                            <button class="score-btn" onclick="setScore(14, this)">1</button>
+                            <button class="score-btn" onclick="setScore(14, this)">2</button>
+                            <button class="score-btn" onclick="setScore(14, this)">3</button>
+                            <button class="score-btn" onclick="setScore(14, this)">4</button>
+                            <button class="score-btn" onclick="setScore(14, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">15. Comercializacao</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(15, this)">0</button>
+                            <button class="score-btn" onclick="setScore(15, this)">1</button>
+                            <button class="score-btn" onclick="setScore(15, this)">2</button>
+                            <button class="score-btn" onclick="setScore(15, this)">3</button>
+                            <button class="score-btn" onclick="setScore(15, this)">4</button>
+                            <button class="score-btn" onclick="setScore(15, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">16. Gestao e Planejamento</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(16, this)">0</button>
+                            <button class="score-btn" onclick="setScore(16, this)">1</button>
+                            <button class="score-btn" onclick="setScore(16, this)">2</button>
+                            <button class="score-btn" onclick="setScore(16, this)">3</button>
+                            <button class="score-btn" onclick="setScore(16, this)">4</button>
+                            <button class="score-btn" onclick="setScore(16, this)">5</button>
+                        </div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-label">17. Conhecimento Agroecologico</div>
+                        <div class="indicator-score">
+                            <button class="score-btn" onclick="setScore(17, this)">0</button>
+                            <button class="score-btn" onclick="setScore(17, this)">1</button>
+                            <button class="score-btn" onclick="setScore(17, this)">2</button>
+                            <button class="score-btn" onclick="setScore(17, this)">3</button>
+                            <button class="score-btn" onclick="setScore(17, this)">4</button>
+                            <button class="score-btn" onclick="setScore(17, this)">5</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Acoes Propostas -->
+                <div class="form-group">
+                    <label>Acoes Propostas (com quebra de linhas)</label>
+                    <textarea id="pmtaActions" placeholder="Digite as acoes propostas, uma por linha..."></textarea>
+                </div>
+
+                <!-- Summary -->
+                <div class="card">
+                    <div class="card-title">Resumo da Avaliacao</div>
+                    <p><strong>Pontuacao Total:</strong> <span id="totalScore">0</span>/85</p>
+                    <p><strong>Fase de Transicao:</strong> <span id="phaseResult" class="phase-badge phase-0">Convencional</span></p>
+                    <p id="phaseDescription" style="font-size: 12px; color: #666; margin-top: 10px;"></p>
+                </div>
+
+                <div class="grid-2">
+                    <button class="btn btn-primary" onclick="savePMTAForm()">Salvar Formulario</button>
+                    <button class="btn btn-secondary" onclick="closePMTAModal()">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DIMENSIONS = {
+            'A': { name: 'Manejo do Solo e da Fertilidade', indicators: [1, 2, 3] },
+            'B': { name: 'Agrobiodiversidade', indicators: [4, 5, 6] },
+            'C': { name: 'Manejo de Pragas e Doencas', indicators: [7, 8] },
+            'D': { name: 'Recursos Hidricos e Energia', indicators: [9, 10] },
+            'E': { name: 'Autonomia e Dependencia Externa', indicators: [11, 12, 13] },
+            'F': { name: 'Social, Comercializacao e Gestao', indicators: [14, 15, 16, 17] }
+        };
+
+        const PHASES = {
+            0: { name: 'Convencional', range: '0-17', color: 'phase-0' },
+            1: { name: 'Fase 1', range: '18-34', color: 'phase-1' },
+            2: { name: 'Fase 2', range: '35-51', color: 'phase-2' },
+            3: { name: 'Fase 3', range: '52-68', color: 'phase-3' },
+            4: { name: 'Fase 4', range: '69-77', color: 'phase-4' },
+            5: { name: 'Fase 5', range: '78-85', color: 'phase-5' }
+        };
+
+        const appState = {
+            user: { email: 'usuario@example.com', role: 'personal' },
+            properties: [],
+            forms: [],
+            isOnline: navigator.onLine,
+            currentForm: { scores: {}, propertyId: null, actions: '' }
+        };
+
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                const r = Math.random() * 16 | 0;
+                return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+            });
+        }
+
+        function validateCPF(cpf) {
+            cpf = cpf.replace(/[^\d]/g, '');
+            if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+            let sum = 0;
+            for (let i = 1; i <= 9; i++) sum += parseInt(cpf[i-1]) * (11-i);
+            let remainder = (sum * 10) % 11;
+            if (remainder === 10 || remainder === 11) remainder = 0;
+            if (remainder !== parseInt(cpf[9])) return false;
+            sum = 0;
+            for (let i = 1; i <= 10; i++) sum += parseInt(cpf[i-1]) * (12-i);
+            remainder = (sum * 10) % 11;
+            if (remainder === 10 || remainder === 11) remainder = 0;
+            return remainder === parseInt(cpf[10]);
+        }
+
+        function validateEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabName === 'dashboard') loadDashboard();
+            else if (tabName === 'properties') loadProperties();
+            else if (tabName === 'forms') loadForms();
+            else if (tabName === 'settings') loadSettings();
+        }
+
+        function loadDashboard() {
+            document.getElementById('statProperties').textContent = appState.properties.length;
+            document.getElementById('statForms').textContent = appState.forms.length;
+            document.getElementById('statSync').textContent = 0;
+        }
+
+        function openPropertyForm() {
+            document.getElementById('propertyModal').classList.add('active');
+            document.getElementById('propName').value = '';
+            document.getElementById('propCPF').value = '';
+            document.getElementById('propPerson').value = '';
+            document.getElementById('propPhone').value = '';
+            document.getElementById('propEmail').value = '';
+            document.getElementById('propMunicipality').value = '';
+            document.getElementById('propLat').value = '';
+            document.getElementById('propLong').value = '';
+        }
+
+        function closePropertyModal() {
+            document.getElementById('propertyModal').classList.remove('active');
+        }
+
+        function getGeolocation() {
+            const geoStatus = document.getElementById('geoStatus');
+            geoStatus.textContent = 'Obtendo localizacao...';
+            if (!navigator.geolocation) {
+                geoStatus.textContent = 'Geolocalizacao nao suportada';
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+                    document.getElementById('propLat').value = lat;
+                    document.getElementById('propLong').value = lng;
+                    geoStatus.textContent = 'Localizacao obtida: ' + lat + ', ' + lng;
+                },
+                (err) => { geoStatus.textContent = 'Erro: ' + err.message; }
+            );
+        }
+
+        function saveProperty() {
+            const name = document.getElementById('propName').value.trim();
+            const cpf = document.getElementById('propCPF').value.trim();
+            const person = document.getElementById('propPerson').value.trim();
+            const phone = document.getElementById('propPhone').value.trim();
+            const email = document.getElementById('propEmail').value.trim();
+            const municipality = document.getElementById('propMunicipality').value.trim();
+            const lat = document.getElementById('propLat').value;
+            const lng = document.getElementById('propLong').value;
+
+            if (!name || !cpf || !person || !municipality) {
+                alert('Preencha todos os campos obrigatorios');
+                return;
+            }
+            if (!validateCPF(cpf)) {
+                alert('CPF invalido');
+                return;
+            }
+            if (email && !validateEmail(email)) {
+                alert('Email invalido');
+                return;
+            }
+
+            const property = {
+                id: generateUUID(),
+                name, cpf, person, phone, email, municipality,
+                latitude: lat ? parseFloat(lat) : null,
+                longitude: lng ? parseFloat(lng) : null,
+                createdAt: new Date().toISOString(),
+                status: 'active'
+            };
+
+            appState.properties.push(property);
+            localStorage.setItem('spaState', JSON.stringify(appState));
+            alert('Propriedade cadastrada com sucesso!');
+            closePropertyModal();
+            loadProperties();
+            updatePropertySelect();
+        }
+
+        function loadProperties() {
+            const content = document.getElementById('propertiesContent');
+            if (appState.properties.length === 0) {
+                content.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Nenhuma propriedade cadastrada</p>';
+                return;
+            }
+            let html = '<table><thead><tr><th>ID</th><th>Nome</th><th>Pessoa Ref.</th><th>Municipio</th><th>Telefone</th></tr></thead><tbody>';
+            appState.properties.forEach(p => {
+                html += '<tr><td>' + p.id.substring(0, 8) + '</td><td>' + p.name + '</td><td>' + p.person + '</td><td>' + p.municipality + '</td><td>' + (p.phone || '-') + '</td></tr>';
+            });
+            html += '</tbody></table>';
+            content.innerHTML = html;
+        }
+
+        function openFormDialog() {
+            document.getElementById('pmtaModal').classList.add('active');
+            updatePropertySelect();
+            appState.currentForm = { scores: {}, propertyId: null, actions: '' };
+            document.getElementById('pmtaForm').style.display = 'none';
+            document.getElementById('pmtaProperty').value = '';
+        }
+
+        function closePMTAModal() {
+            document.getElementById('pmtaModal').classList.remove('active');
+        }
+
+        function updatePropertySelect() {
+            const select = document.getElementById('pmtaProperty');
+            select.innerHTML = '<option value="">-- Selecione uma propriedade --</option>';
+            appState.properties.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p.id;
+                option.textContent = p.name + ' (' + p.person + ')';
+                select.appendChild(option);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('pmtaProperty').addEventListener('change', (e) => {
+                if (e.target.value) {
+                    appState.currentForm.propertyId = e.target.value;
+                    document.getElementById('pmtaForm').style.display = 'block';
+                    updateScoreSummary();
+                } else {
+                    document.getElementById('pmtaForm').style.display = 'none';
+                }
+            });
+        });
+
+        function setScore(indicator, btn) {
+            const score = parseInt(btn.textContent);
+            appState.currentForm.scores[indicator] = score;
+            
+            const parent = btn.parentElement;
+            parent.querySelectorAll('.score-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            updateScoreSummary();
+        }
+
+        function updateScoreSummary() {
+            let total = 0;
+            for (let i = 1; i <= 17; i++) {
+                total += appState.currentForm.scores[i] || 0;
+            }
+
+            document.getElementById('totalScore').textContent = total;
+
+            let phase = 0;
+            if (total >= 18 && total <= 34) phase = 1;
+            else if (total >= 35 && total <= 51) phase = 2;
+            else if (total >= 52 && total <= 68) phase = 3;
+            else if (total >= 69 && total <= 77) phase = 4;
+            else if (total >= 78) phase = 5;
+
+            const phaseEl = document.getElementById('phaseResult');
+            phaseEl.textContent = PHASES[phase].name;
+            phaseEl.className = 'phase-badge ' + PHASES[phase].color;
+            document.getElementById('phaseDescription').textContent = 'Pontuacao: ' + PHASES[phase].range;
+        }
+
+        function savePMTAForm() {
+            if (!appState.currentForm.propertyId) {
+                alert('Selecione uma propriedade');
+                return;
+            }
+
+            let total = 0;
+            for (let i = 1; i <= 17; i++) {
+                if (appState.currentForm.scores[i] === undefined) {
+                    alert('Preencha todos os indicadores');
+                    return;
+                }
+                total += appState.currentForm.scores[i];
+            }
+
+            let phase = 0;
+            if (total >= 18 && total <= 34) phase = 1;
+            else if (total >= 35 && total <= 51) phase = 2;
+            else if (total >= 52 && total <= 68) phase = 3;
+            else if (total >= 69 && total <= 77) phase = 4;
+            else if (total >= 78) phase = 5;
+
+            const form = {
+                id: generateUUID(),
+                propertyId: appState.currentForm.propertyId,
+                date: new Date().toISOString(),
+                scores: appState.currentForm.scores,
+                totalScore: total,
+                phase: phase,
+                actions: document.getElementById('pmtaActions').value,
+                status: 'active'
+            };
+
+            appState.forms.push(form);
+            localStorage.setItem('spaState', JSON.stringify(appState));
+            alert('Formulario salvo com sucesso! Pontuacao: ' + total + '/85 - ' + PHASES[phase].name);
+            closePMTAModal();
+            loadForms();
+            loadDashboard();
+        }
+
+        function loadForms() {
+            const content = document.getElementById('formsContent');
+            if (appState.forms.length === 0) {
+                content.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Nenhum formulario preenchido</p>';
+                return;
+            }
+            let html = '<table><thead><tr><th>Data</th><th>Propriedade</th><th>Pontuacao</th><th>Fase</th></tr></thead><tbody>';
+            appState.forms.forEach(f => {
+                const prop = appState.properties.find(p => p.id === f.propertyId);
+                html += '<tr><td>' + new Date(f.date).toLocaleDateString('pt-BR') + '</td><td>' + (prop ? prop.name : '-') + '</td><td>' + f.totalScore + '/85</td><td><span class="phase-badge ' + PHASES[f.phase].color + '">' + PHASES[f.phase].name + '</span></td></tr>';
+            });
+            html += '</tbody></table>';
+            content.innerHTML = html;
+        }
+
+        function loadSettings() {
+            document.getElementById('settingsEmail').textContent = appState.user.email;
+            document.getElementById('settingsMode').textContent = appState.user.role === 'personal' ? 'Conta Pessoal' : 'Tecnico Vinculado';
+        }
+
+        function logout() {
+            if (confirm('Tem certeza que deseja sair?')) {
+                localStorage.removeItem('spaState');
+                location.reload();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem('spaState');
+            if (saved) Object.assign(appState, JSON.parse(saved));
+            
+            document.getElementById('userEmail').textContent = appState.user.email;
+            document.getElementById('userRole').textContent = appState.user.role === 'personal' ? 'Conta Pessoal' : 'Tecnico Vinculado';
+            loadDashboard();
+        });
+
+        setInterval(() => {
+            localStorage.setItem('spaState', JSON.stringify(appState));
+        }, 5000);
+    </script>
+</body>
+</html>

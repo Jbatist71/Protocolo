@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPA - Sistema de Produção Agroecológica</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1e7e34 0%, #15a34a 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Login Screen */
+        .login-screen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e7e34 0%, #15a34a 100%);
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #1e7e34 0%, #15a34a 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 40px;
+        }
+
+        .login-header h1 {
+            color: #1e7e34;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .login-header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .login-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .option-button {
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .option-button:hover {
+            border-color: #15a34a;
+            background: #f0fdf4;
+        }
+
+        .option-button.active {
+            border-color: #15a34a;
+            background: #f0fdf4;
+        }
+
+        .option-icon {
+            font-size: 24px;
+            width: 30px;
+            text-align: center;
+        }
+
+        .option-text h3 {
+            color: #1e7e34;
+            font-size: 16px;
+            margin-bottom: 3px;
+        }
+
+        .option-text p {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .login-form {
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .login-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #15a34a;
+            box-shadow: 0 0 0 3px rgba(21, 163, 74, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1e7e34 0%, #15a34a 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(30, 126, 52, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #15a34a;
+            border: 2px solid #15a34a;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #f0fdf4;
+        }
+
+        .google-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: white;
+            border: 1px solid #ddd;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .google-btn:hover {
+            border-color: #15a34a;
+            background: #f0fdf4;
+        }
+
+        .google-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .success-message {
+            background: #efe;
+            color: #3c3;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        /* Main App */
+        .app-container {
+            display: none;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .app-container.active {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e7e34 0%, #15a34a 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-title h1 {
+            font-size: 24px;
+            margin: 0;
+        }
+
+        .header-title p {
+            font-size: 12px;
+            opacity: 0.9;
+            margin: 5px 0 0 0;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .user-info {
+            text-align: right;
+            font-size: 14px;
+        }
+
+        .user-info p {
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 12px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-logout {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-logout:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .nav-tabs {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            background: #f9f9f9;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            padding: 15px 20px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .nav-tab:hover {
+            color: #15a34a;
+        }
+
+        .nav-tab.active {
+            color: #15a34a;
+            border-bottom-color: #15a34a;
+        }
+
+        .content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1e7e34;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .info-box {
+            background: #f0fdf4;
+            border-left: 4px solid #15a34a;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #15a34a;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            text-align: center;
+            padding: 40px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .login-card {
+                padding: 30px 20px;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .header-right {
+                justify-content: center;
+                width: 100%;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .nav-tabs {
+                overflow-x: auto;
+            }
+
+            .nav-tab {
+                padding: 12px 15px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="logo">🌱</div>
+                <h1>SPA</h1>
+                <p>Sistema de Produção Agroecológica</p>
+            </div>
+
+            <div id="errorMessage" class="error-message"></div>
+            <div id="successMessage" class="success-message"></div>
+
+            <div class="login-options">
+                <button class="option-button active" onclick="selectLoginOption('personal')">
+                    <div class="option-icon">👤</div>
+                    <div class="option-text">
+                        <h3>Conta Pessoal</h3>
+                        <p>Técnico autônomo ou família</p>
+                    </div>
+                </button>
+
+                <button class="option-button" onclick="selectLoginOption('admin')">
+                    <div class="option-icon">🔑</div>
+                    <div class="option-text">
+                        <h3>Link de Administrador</h3>
+                        <p>Técnico vinculado a instituição</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Personal Login Form -->
+            <div id="personalForm" class="login-form active">
+                <button class="google-btn" onclick="loginWithGoogle()">
+                    <svg class="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    Entrar com Google
+                </button>
+            </div>
+
+            <!-- Admin Link Login Form -->
+            <div id="adminForm" class="login-form">
+                <div class="form-group">
+                    <label for="adminLink">Link do Administrador</label>
+                    <input type="text" id="adminLink" placeholder="Cole o link fornecido pelo administrador">
+                </div>
+                <div class="form-group">
+                    <label for="techCPF">CPF</label>
+                    <input type="text" id="techCPF" placeholder="000.000.000-00" maxlength="14">
+                </div>
+                <div class="form-group">
+                    <label for="techPassword">Senha</label>
+                    <input type="password" id="techPassword" placeholder="Sua senha">
+                </div>
+                <button class="btn btn-primary" onclick="loginWithAdminLink()">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="appContainer" class="app-container">
+        <div class="header">
+            <div class="header-left">
+                <div style="font-size: 32px;">🌱</div>
+                <div class="header-title">
+                    <h1>SPA</h1>
+                    <p>Sistema de Produção Agroecológica</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    <p id="userEmail"></p>
+                    <p id="userRole"></p>
+                </div>
+                <button class="btn-small btn-logout" onclick="logout()">Sair</button>
+            </div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+            <button class="nav-tab" onclick="switchTab('properties')">🏠 Propriedades</button>
+            <button class="nav-tab" onclick="switchTab('forms')">📋 Formulários</button>
+            <button class="nav-tab" onclick="switchTab('settings')">⚙️ Configurações</button>
+        </div>
+
+        <div class="content">
+            <!-- Dashboard Tab -->
+            <div id="dashboardTab" class="tab-content active">
+                <div class="section">
+                    <h2 class="section-title">Dashboard</h2>
+                    <div class="info-box">
+                        Bem-vindo ao SPA! Aqui você pode gerenciar suas propriedades agroecológicas e acompanhar o processo de transição.
+                    </div>
+                    <div id="dashboardContent">
+                        <p>Carregando dados...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Properties Tab -->
+            <div id="propertiesTab" class="tab-content">
+                <div class="section">
+                    <h2 class="section-title">Gerenciar Propriedades</h2>
+                    <button class="btn btn-primary" onclick="openPropertyForm()" style="margin-bottom: 20px;">+ Nova Propriedade</button>
+                    <div id="propertiesContent">
+                        <p>Carregando propriedades...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Forms Tab -->
+            <div id="formsTab" class="tab-content">
+                <div class="section">
+                    <h2 class="section-title">Formulários PMTA</h2>
+                    <button class="btn btn-primary" onclick="openFormDialog()" style="margin-bottom: 20px;">+ Novo Formulário</button>
+                    <div id="formsContent">
+                        <p>Carregando formulários...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div id="settingsTab" class="tab-content">
+                <div class="section">
+                    <h2 class="section-title">Configurações</h2>
+                    <div id="settingsContent">
+                        <p>Carregando configurações...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURAÇÃO GLOBAL
+        // ============================================
+
+        const APP_CONFIG = {
+            googleClientId: 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com',
+            googleScopes: [
+                'https://www.googleapis.com/auth/drive.file',
+                'https://www.googleapis.com/auth/spreadsheets'
+            ]
+        };
+
+        // ============================================
+        // STATE MANAGEMENT
+        // ============================================
+
+        let appState = {
+            user: null,
+            accessMode: null, // 'personal' or 'admin'
+            spreadsheetId: null,
+            properties: [],
+            forms: [],
+            isOnline: navigator.onLine,
+            syncQueue: []
+        };
+
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        function validateCPF(cpf) {
+            cpf = cpf.replace(/[^\d]/g, '');
+            if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+
+            let sum = 0;
+            let remainder;
+
+            for (let i = 1; i <= 9; i++) {
+                sum += parseInt(cpf.substring(i - 1, i)) * (11 - i);
+            }
+
+            remainder = (sum * 10) % 11;
+            if (remainder === 10 || remainder === 11) remainder = 0;
+            if (remainder !== parseInt(cpf.substring(9, 10))) return false;
+
+            sum = 0;
+            for (let i = 1; i <= 10; i++) {
+                sum += parseInt(cpf.substring(i - 1, i)) * (12 - i);
+            }
+
+            remainder = (sum * 10) % 11;
+            if (remainder === 10 || remainder === 11) remainder = 0;
+            if (remainder !== parseInt(cpf.substring(10, 11))) return false;
+
+            return true;
+        }
+
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+            setTimeout(() => errorEl.classList.remove('show'), 5000);
+        }
+
+        function showSuccess(message) {
+            const successEl = document.getElementById('successMessage');
+            successEl.textContent = message;
+            successEl.classList.add('show');
+            setTimeout(() => successEl.classList.remove('show'), 5000);
+        }
+
+        // ============================================
+        // LOGIN FUNCTIONS
+        // ============================================
+
+        function selectLoginOption(option) {
+            document.querySelectorAll('.option-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.login-form').forEach(form => form.classList.remove('active'));
+
+            if (option === 'personal') {
+                document.querySelectorAll('.option-button')[0].classList.add('active');
+                document.getElementById('personalForm').classList.add('active');
+            } else {
+                document.querySelectorAll('.option-button')[1].classList.add('active');
+                document.getElementById('adminForm').classList.add('active');
+            }
+        }
+
+        function loginWithGoogle() {
+            // Simular login com Google
+            // Em produção, usar Google Identity Services
+            showSuccess('Simulando login com Google...');
+            
+            setTimeout(() => {
+                appState.user = {
+                    email: 'usuario@gmail.com',
+                    name: 'Usuário Teste',
+                    id: generateUUID()
+                };
+                appState.accessMode = 'personal';
+                
+                // Simular criação de planilha
+                appState.spreadsheetId = generateUUID();
+                
+                showApp();
+            }, 1500);
+        }
+
+        function loginWithAdminLink() {
+            const adminLink = document.getElementById('adminLink').value;
+            const cpf = document.getElementById('techCPF').value;
+            const password = document.getElementById('techPassword').value;
+
+            if (!adminLink || !cpf || !password) {
+                showError('Preencha todos os campos');
+                return;
+            }
+
+            if (!validateCPF(cpf)) {
+                showError('CPF inválido');
+                return;
+            }
+
+            // Simular validação
+            showSuccess('Validando credenciais...');
+            
+            setTimeout(() => {
+                appState.user = {
+                    email: 'tecnico@email.com',
+                    name: 'Técnico',
+                    cpf: cpf,
+                    adminLink: adminLink
+                };
+                appState.accessMode = 'admin';
+                
+                showApp();
+            }, 1500);
+        }
+
+        function showApp() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('appContainer').classList.add('active');
+            
+            // Atualizar informações do usuário
+            document.getElementById('userEmail').textContent = appState.user.email;
+            document.getElementById('userRole').textContent = 
+                appState.accessMode === 'personal' ? 'Conta Pessoal' : 'Técnico Vinculado';
+            
+            loadDashboard();
+        }
+
+        function logout() {
+            if (confirm('Tem certeza que deseja sair?')) {
+                appState = {
+                    user: null,
+                    accessMode: null,
+                    spreadsheetId: null,
+                    properties: [],
+                    forms: [],
+                    isOnline: navigator.onLine,
+                    syncQueue: []
+                };
+                
+                document.getElementById('appContainer').classList.remove('active');
+                document.getElementById('loginScreen').style.display = 'flex';
+                
+                // Limpar formulários
+                document.getElementById('personalForm').classList.add('active');
+                document.getElementById('adminForm').classList.remove('active');
+                document.querySelectorAll('.option-button')[0].classList.add('active');
+                document.querySelectorAll('.option-button')[1].classList.remove('active');
+            }
+        }
+
+        // ============================================
+        // TAB NAVIGATION
+        // ============================================
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            // Carregar dados da aba
+            if (tabName === 'dashboard') loadDashboard();
+            else if (tabName === 'properties') loadProperties();
+            else if (tabName === 'forms') loadForms();
+            else if (tabName === 'settings') loadSettings();
+        }
+
+        // ============================================
+        // DASHBOARD
+        // ============================================
+
+        function loadDashboard() {
+            const content = document.getElementById('dashboardContent');
+            
+            if (appState.properties.length === 0) {
+                content.innerHTML = '<p style="color: #999; text-align: center; padding: 40px;">Nenhuma propriedade cadastrada ainda. Comece criando uma nova propriedade.</p>';
+                return;
+            }
+
+            let html = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                    <div style="background: #f0fdf4; padding: 20px; border-radius: 8px; border-left: 4px solid #15a34a;">
+                        <p style="color: #999; font-size: 12px; margin: 0 0 5px 0;">Total de Propriedades</p>
+                        <h3 style="color: #1e7e34; font-size: 28px; margin: 0;">${appState.properties.length}</h3>
+                    </div>
+                    <div style="background: #f0fdf4; padding: 20px; border-radius: 8px; border-left: 4px solid #15a34a;">
+                        <p style="color: #999; font-size: 12px; margin: 0 0 5px 0;">Total de Formulários</p>
+                        <h3 style="color: #1e7e34; font-size: 28px; margin: 0;">${appState.forms.length}</h3>
+                    </div>
+                </div>
+            `;
+            
+            content.innerHTML = html;
+        }
+
+        // ============================================
+        // PROPERTIES
+        // ============================================
+
+        function loadProperties() {
+            const content = document.getElementById('propertiesContent');
+            
+            if (appState.properties.length === 0) {
+                content.innerHTML = '<p style="color: #999; text-align: center; padding: 40px;">Nenhuma propriedade cadastrada.</p>';
+                return;
+            }
+
+            let html = '<table style="width: 100%; border-collapse: collapse;">';
+            html += '<thead><tr style="background: #f0fdf4; border-bottom: 2px solid #ddd;"><th style="padding: 12px; text-align: left; color: #1e7e34;">ID</th><th style="padding: 12px; text-align: left; color: #1e7e34;">Nome</th><th style="padding: 12px; text-align: left; color: #1e7e34;">CPF</th><th style="padding: 12px; text-align: left; color: #1e7e34;">Município</th><th style="padding: 12px; text-align: left; color: #1e7e34;">Ações</th></tr></thead>';
+            html += '<tbody>';
+
+            appState.properties.forEach(prop => {
+                html += `<tr style="border-bottom: 1px solid #ddd;">
+                    <td style="padding: 12px;">${prop.id.substring(0, 8)}</td>
+                    <td style="padding: 12px;">${prop.name}</td>
+                    <td style="padding: 12px;">${prop.cpf}</td>
+                    <td style="padding: 12px;">${prop.municipality}</td>
+                    <td style="padding: 12px;"><button class="btn-small btn-primary" onclick="editProperty('${prop.id}')">Editar</button></td>
+                </tr>`;
+            });
+
+            html += '</tbody></table>';
+            content.innerHTML = html;
+        }
+
+        function openPropertyForm() {
+            alert('Formulário de nova propriedade (em desenvolvimento)');
+        }
+
+        function editProperty(id) {
+            alert('Editar propriedade: ' + id);
+        }
+
+        // ============================================
+        // FORMS
+        // ============================================
+
+        function loadForms() {
+            const content = document.getElementById('formsContent');
+            
+            if (appState.forms.length === 0) {
+                content.innerHTML = '<p style="color: #999; text-align: center; padding: 40px;">Nenhum formulário preenchido.</p>';
+                return;
+            }
+
+            let html = '<table style="width: 100%; border-collapse: collapse;">';
+            html += '<thead><tr style="background: #f0fdf4; border-bottom: 2px solid #ddd;"><th style="padding: 12px; text-align: left; color: #1e7e34;">Data</th><th style="padding: 12px; text-align: left; color: #1e7e34;">Propriedade</th><th style="padding: 12px; text-align: left; color: #1e7e34;">Pontuação</th><th style="padding: 12px; text-align: left; color: #1e7e34;">Fase</th><th style="padding: 12px; text-align: left; color: #1e7e34;">Ações</th></tr></thead>';
+            html += '<tbody>';
+
+            appState.forms.forEach(form => {
+                html += `<tr style="border-bottom: 1px solid #ddd;">
+                    <td style="padding: 12px;">${new Date(form.date).toLocaleDateString('pt-BR')}</td>
+                    <td style="padding: 12px;">${form.propertyName}</td>
+                    <td style="padding: 12px;">${form.score}/85</td>
+                    <td style="padding: 12px;">${form.phase}</td>
+                    <td style="padding: 12px;"><button class="btn-small btn-primary" onclick="viewForm('${form.id}')">Visualizar</button></td>
+                </tr>`;
+            });
+
+            html += '</tbody></table>';
+            content.innerHTML = html;
+        }
+
+        function openFormDialog() {
+            alert('Novo formulário PMTA (em desenvolvimento)');
+        }
+
+        function viewForm(id) {
+            alert('Visualizar formulário: ' + id);
+        }
+
+        // ============================================
+        // SETTINGS
+        // ============================================
+
+        function loadSettings() {
+            const content = document.getElementById('settingsContent');
+            
+            let html = `
+                <div style="max-width: 600px;">
+                    <div style="background: #f0fdf4; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                        <h3 style="color: #1e7e34; margin-top: 0;">Informações da Conta</h3>
+                        <p><strong>Email:</strong> ${appState.user.email}</p>
+                        <p><strong>Modo de Acesso:</strong> ${appState.accessMode === 'personal' ? 'Conta Pessoal' : 'Técnico Vinculado'}</p>
+                    </div>
+            `;
+
+            if (appState.accessMode === 'personal' && appState.spreadsheetId) {
+                html += `
+                    <div style="background: #f0fdf4; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                        <h3 style="color: #1e7e34; margin-top: 0;">Sua Planilha</h3>
+                        <p>ID da Planilha: <code style="background: white; padding: 5px 10px; border-radius: 4px;">${appState.spreadsheetId}</code></p>
+                        <button class="btn btn-primary" style="margin-top: 10px;">Acessar Planilha no Google Sheets</button>
+                    </div>
+                `;
+            }
+
+            html += `
+                    <div style="background: #f0fdf4; padding: 20px; border-radius: 8px;">
+                        <h3 style="color: #1e7e34; margin-top: 0;">Sincronização</h3>
+                        <p><strong>Status:</strong> <span style="color: ${appState.isOnline ? '#15a34a' : '#dc2626'};">${appState.isOnline ? '🟢 Online' : '🔴 Offline'}</span></p>
+                        <p><strong>Itens na Fila:</strong> ${appState.syncQueue.length}</p>
+                        <button class="btn btn-primary" style="margin-top: 10px;" onclick="syncNow()">Sincronizar Agora</button>
+                    </div>
+                </div>
+            `;
+
+            content.innerHTML = html;
+        }
+
+        function syncNow() {
+            showSuccess('Sincronização iniciada...');
+            // Implementar sincronização
+        }
+
+        // ============================================
+        // NETWORK DETECTION
+        // ============================================
+
+        window.addEventListener('online', () => {
+            appState.isOnline = true;
+            showSuccess('Conectado à internet. Sincronizando dados...');
+            syncNow();
+        });
+
+        window.addEventListener('offline', () => {
+            appState.isOnline = false;
+            showError('Sem conexão com a internet. Dados serão sincronizados quando conectar.');
+        });
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('SPA - Sistema de Produção Agroecológica iniciado');
+            // Carregar dados do localStorage se existirem
+            const savedState = localStorage.getItem('spaState');
+            if (savedState) {
+                appState = { ...appState, ...JSON.parse(savedState) };
+                if (appState.user) {
+                    showApp();
+                }
+            }
+        });
+
+        // Salvar estado periodicamente
+        setInterval(() => {
+            localStorage.setItem('spaState', JSON.stringify(appState));
+        }, 5000);
+    </script>
+</body>
+</html>
